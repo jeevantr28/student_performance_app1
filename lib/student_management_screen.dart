@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'warning_settings.dart';
 import 'student_csv.dart';
-import 'android_documents.dart';
+import 'student_excel.dart';
+import 'marks_scan_screen.dart';
 
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:file_picker/file_picker.dart';
 
 import 'academic_performance_screen.dart';
 
@@ -127,15 +131,32 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
   Future<void> _import() async {
     try {
-      final text = await documents.invokeMethod<String>('csv');
-      if (text == null || !mounted) return;
-      final rows = studentCsv(text);
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: const ['csv', 'xlsx'],
+      );
+      if (file == null || !mounted) return;
+      final fileLength = file.lengthSync() ?? await file.length();
+      if (fileLength != null && fileLength > 2 * 1024 * 1024) {
+        throw const FormatException('Choose a file smaller than 2 MB.');
+      }
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 2 * 1024 * 1024) {
+        throw const FormatException('Choose a file smaller than 2 MB.');
+      }
+      final extension = file.extension?.toLowerCase();
+      final rows = switch (extension) {
+        'csv' => studentCsv(utf8.decode(bytes)),
+        'xlsx' => studentExcel(bytes),
+        _ => throw const FormatException('Choose a .csv or .xlsx file.'),
+      };
+      if (!mounted) return;
       final accepted = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Import students?'),
+          title: const Text('Import student roster?'),
           content: Text(
-            'Add ${rows.length} student records? Existing USNs will stop the import.',
+            'Add ${rows.length} student records from ${file.name}? Existing USNs will stop the import.',
           ),
           actions: [
             TextButton(
@@ -149,13 +170,27 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           ],
         ),
       );
-      if (accepted != true) return;
+      if (accepted != true || !mounted) return;
       await _repository.importRoster(rows);
       _showMessage('Imported ${rows.length} students.');
     } on FormatException catch (e) {
       _showMessage(e.message);
     } catch (e) {
       _showMessage('Import failed: $e');
+    }
+  }
+
+  Future<void> _scanMarks() async {
+    final count = await Navigator.push<int>(
+      context,
+      MaterialPageRoute(builder: (_) => const MarksScanScreen()),
+    );
+    if (count != null) {
+      _showMessage(
+        count == 1
+            ? 'Saved the scanned student and marks.'
+            : 'Saved scanned marks for $count students.',
+      );
     }
   }
 
@@ -218,8 +253,13 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         title: const Text('Student Records'),
         actions: [
           IconButton(
+            onPressed: _scanMarks,
+            tooltip: 'Scan marks paper',
+            icon: const Icon(Icons.document_scanner_outlined),
+          ),
+          IconButton(
             onPressed: _import,
-            tooltip: 'Import student CSV',
+            tooltip: 'Import student CSV or Excel',
             icon: const Icon(Icons.file_upload_outlined),
           ),
         ],

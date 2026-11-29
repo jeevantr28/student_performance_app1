@@ -3,10 +3,12 @@ import 'warning_settings.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'class_performance_dashboard_screen.dart';
 import 'firebase_options.dart';
 import 'login_screen.dart';
+import 'password_setup_screen.dart';
 import 'prediction_screen.dart';
 import 'student_management_screen.dart';
 
@@ -105,8 +107,23 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
-class AuthGate extends StatelessWidget {
+class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  String? _setupUid;
+  Future<bool>? _setupFuture;
+
+  Future<bool> _isPasswordSetupComplete(String uid) async {
+    final complete = await SharedPreferencesAsync().getBool(
+      'password_setup_complete_$uid',
+    );
+    return complete ?? false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -126,10 +143,41 @@ class AuthGate extends StatelessWidget {
         }
 
         if (snapshot.data == null) {
+          _setupUid = null;
+          _setupFuture = null;
           return const LoginScreen();
         }
 
-        return const HomeShell();
+        final user = snapshot.data!;
+        if (_setupUid != user.uid) {
+          _setupUid = user.uid;
+          _setupFuture = _isPasswordSetupComplete(user.uid);
+        }
+
+        return FutureBuilder<bool>(
+          future: _setupFuture,
+          builder: (context, setup) {
+            if (setup.connectionState != ConnectionState.done) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (setup.hasError) {
+              return const Scaffold(
+                body: Center(child: Text('Unable to check account setup.')),
+              );
+            }
+            if (setup.data != true) {
+              return PasswordSetupScreen(
+                user: user,
+                onCompleted: () {
+                  setState(() => _setupFuture = Future.value(true));
+                },
+              );
+            }
+            return const HomeShell();
+          },
+        );
       },
     );
   }

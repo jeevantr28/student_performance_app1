@@ -21,7 +21,9 @@ For an independently reachable backend, supply its full HTTPS endpoint when buil
 
 ## Records and reports
 
-- In **Students**, use the import icon to select a UTF-8 CSV. Use the header below. Import up to 100 students per file, with unique USNs and semesters 1–8. The import validates the entire group before adding records.
+- On the first sign-in on a device after this update, set a personal Firebase password before opening student records. The password change updates Firebase Authentication; the one-time setup marker is stored on that device.
+- In **Students**, use the import icon to select a UTF-8 CSV or an `.xlsx` workbook. The first worksheet must start with the header below. Import up to 100 students per file, with unique USNs and semesters 1–8. The import validates the entire group before adding records.
+- In the Android app, use the scanner icon to photograph a labeled student marks sheet or a table with **USN**, **Name**, and **Marks** columns. For a table, enter the shared course, semester, section, subject, maximum marks and attendance once. Review the OCR results before saving. OCR runs on the device; clear printed sheets work best.
 - Open a student to enter subject marks and class counts. Use **Save student PDF** from their academic summary, or **Save class PDF** on the dashboard after choosing course, semester and section. In the Android print dialog select **Save as PDF**.
 - The dashboard groups subject results and shows current-semester comparisons when multiple semesters match. Warning thresholds can be adjusted for the current signed-in session. Historical performance across past semesters would require retaining dated assessment history.
 
