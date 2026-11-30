@@ -56,7 +56,7 @@ Future<void> editWarningLimits(BuildContext context) async {
           FilledButton(
             onPressed: () =>
                 Navigator.pop(ctx, (marks: marks, attendance: attendance)),
-            child: const Text('Apply for this session'),
+            child: const Text('Save thresholds'),
           ),
         ],
       ),

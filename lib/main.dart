@@ -1,11 +1,14 @@
 import 'warning_settings.dart';
 
+import 'app_settings.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'class_performance_dashboard_screen.dart';
+import 'faculty_profile_screen.dart';
 import 'firebase_options.dart';
 import 'login_screen.dart';
 import 'password_setup_screen.dart';
@@ -20,19 +23,60 @@ Future<void> main() async {
   runApp(const StudentPerformanceApp());
 }
 
-class StudentPerformanceApp extends StatelessWidget {
+class StudentPerformanceApp extends StatefulWidget {
   const StudentPerformanceApp({super.key});
 
   @override
+  State<StudentPerformanceApp> createState() => _StudentPerformanceAppState();
+}
+
+class _StudentPerformanceAppState extends State<StudentPerformanceApp> {
+  late final AppSettingsController _settings;
+
+  @override
+  void initState() {
+    super.initState();
+    _settings = AppSettingsController();
+    _settings.load();
+  }
+
+  @override
+  void dispose() {
+    _settings.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Student Performance',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1565C0)),
-        useMaterial3: true,
+    return AppSettingsScope(
+      controller: _settings,
+      child: AnimatedBuilder(
+        animation: _settings,
+        builder: (context, _) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Student Performance',
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF1565C0),
+            ),
+            useMaterial3: true,
+          ),
+          darkTheme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF1565C0),
+              brightness: Brightness.dark,
+            ),
+            useMaterial3: true,
+          ),
+          themeMode: _settings.themeMode,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(_settings.textScale)),
+            child: child ?? const SizedBox.shrink(),
+          ),
+          home: const AuthGate(),
+        ),
       ),
-      home: const AuthGate(),
     );
   }
 }
@@ -51,56 +95,76 @@ class _HomeShellState extends State<HomeShell> {
     'Prediction',
   ];
 
-  WarningLimits _limits = (marks: 50, attendance: 75);
   int _selectedIndex = 0;
 
   @override
   Widget build(BuildContext context) {
-    return WarningSettings(
-      limits: _limits,
-      update: (limits) => setState(() => _limits = limits),
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(_titles[_selectedIndex]),
-          actions: [
-            IconButton(
-              tooltip: 'Logout',
-              icon: const Icon(Icons.logout),
-              onPressed: () async {
-                await FirebaseAuth.instance.signOut();
-              },
-            ),
-          ],
+    final settings = AppSettingsScope.of(context);
+    return AnimatedBuilder(
+      animation: settings,
+      builder: (context, _) => WarningSettings(
+        limits: (
+          marks: settings.marksThreshold,
+          attendance: settings.attendanceThreshold,
         ),
-        body: IndexedStack(
-          index: _selectedIndex,
-          children: [
-            const ClassPerformanceDashboardScreen(),
-            StudentManagementScreen(limits: _limits),
-            const PredictionScreen(),
-          ],
+        update: (limits) => settings.setWarningThresholds(
+          marks: limits.marks,
+          attendance: limits.attendance,
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) =>
-              setState(() => _selectedIndex = index),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard),
-              label: 'Dashboard',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.people_outline),
-              selectedIcon: Icon(Icons.people),
-              label: 'Students',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.auto_graph_outlined),
-              selectedIcon: Icon(Icons.auto_graph),
-              label: 'Predict',
-            ),
-          ],
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(_titles[_selectedIndex]),
+            actions: [
+              IconButton(
+                tooltip: 'Faculty profile',
+                icon: const Icon(Icons.account_circle_outlined),
+                onPressed: () {
+                  final user = FirebaseAuth.instance.currentUser;
+                  if (user == null) return;
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => FacultyProfileScreen(user: user),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+          body: IndexedStack(
+            index: _selectedIndex,
+            children: [
+              const ClassPerformanceDashboardScreen(),
+              StudentManagementScreen(
+                limits: (
+                  marks: settings.marksThreshold,
+                  attendance: settings.attendanceThreshold,
+                ),
+              ),
+              const PredictionScreen(),
+            ],
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: (index) =>
+                setState(() => _selectedIndex = index),
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.dashboard_outlined),
+                selectedIcon: Icon(Icons.dashboard),
+                label: 'Dashboard',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.people_outline),
+                selectedIcon: Icon(Icons.people),
+                label: 'Students',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.auto_graph_outlined),
+                selectedIcon: Icon(Icons.auto_graph),
+                label: 'Predict',
+              ),
+            ],
+          ),
         ),
       ),
     );
