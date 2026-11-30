@@ -91,14 +91,17 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
-                      Icons.school,
-                      size: 76,
-                      color: Color(0xFF1565C0),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: Image.asset(
+                        'assets/edupulse_icon.png',
+                        width: 88,
+                        height: 88,
+                      ),
                     ),
                     const SizedBox(height: 18),
                     const Text(
-                      'Student Performance System',
+                      'EduPulse',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 24,

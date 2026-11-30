@@ -54,7 +54,7 @@ class _StudentPerformanceAppState extends State<StudentPerformanceApp> {
         animation: _settings,
         builder: (context, _) => MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'Student Performance',
+          title: 'EduPulse',
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(
               seedColor: const Color(0xFF1565C0),

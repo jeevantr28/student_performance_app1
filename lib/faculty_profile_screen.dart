@@ -401,7 +401,7 @@ class _FacultyProfileScreenState extends State<FacultyProfileScreen> {
                         ),
                         const ListTile(
                           leading: Icon(Icons.school_outlined),
-                          title: Text('Student Performance'),
+                          title: Text('EduPulse'),
                           subtitle: Text(
                             'Manage student records, marks, attendance, and '
                             'performance from one place.',

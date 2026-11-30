@@ -173,7 +173,7 @@ class AppSettingsScreen extends StatelessWidget {
                   ),
                   const ListTile(
                     leading: Icon(Icons.info_outline),
-                    title: Text('Student Performance'),
+                    title: Text('EduPulse'),
                     subtitle: Text('Version 1.0.0'),
                   ),
                 ],
